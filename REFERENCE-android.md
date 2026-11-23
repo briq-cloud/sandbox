@@ -1,6 +1,6 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 26.04.1 LTS, built 2026-11-16. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 26.04.1 LTS, built 2026-11-23. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
@@ -55,12 +55,12 @@ Loading package information...                                                  
 Installed packages:
   Path                                        | Version | Description                                | Location                                   
   -------                                     | ------- | -------                                    | -------                                    
-  emulator                                    | 37.2.13 | Android Emulator                           | emulator                                   
-  platform-tools                              | 37.0.1  | Android SDK Platform-Tools                 | platform-tools                             
+  emulator                                    | 37.3.10 | Android Emulator                           | emulator                                   
+  platform-tools                              | 37.0.3  | Android SDK Platform-Tools                 | platform-tools                             
   system-images;android-34;google_apis;x86_64 | 14      | Google APIs Intel x86_64 Atom System Image | system-images/android-34/google_apis/x86_64
 
 ```
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:android-2026-11-16`, 2765 MB compressed. The Dockerfile: [Dockerfile.android](Dockerfile.android).
+`ghcr.io/briq-cloud/sandbox:android-2026-11-23`, 2766 MB compressed. The Dockerfile: [Dockerfile.android](Dockerfile.android).
