@@ -1,6 +1,6 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 26.04.1 LTS, built 2026-11-30. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 26.04.1 LTS, built 2026-12-07. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
@@ -63,4 +63,4 @@ Installed packages:
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:android-2026-11-30`, 2766 MB compressed. The Dockerfile: [Dockerfile.android](Dockerfile.android).
+`ghcr.io/briq-cloud/sandbox:android-2026-12-07`, 2776 MB compressed. The Dockerfile: [Dockerfile.android](Dockerfile.android).
