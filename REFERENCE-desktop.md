@@ -1,16 +1,16 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-07. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-14. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
 | Language | Version | Package managers |
 | --- | --- | --- |
-| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3, uv 0.13.13, poetry 2.5.2 |
-| Node.js | 24.23.0 | npm 11.21.3, pnpm 12.26.0, yarn 1.22.22, bun 1.4.5 |
+| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3.1, uv 0.13.15, poetry 2.5.3 |
+| Node.js | 24.24.0 | npm 11.21.3, pnpm 12.29.0, yarn 1.22.22, bun 1.4.5 |
 | C/C++ | gcc 13.3.0 | make 4.3, cmake 3.28.3, ninja 1.11.1, pkg-config 1.8.1 |
 
-Python libraries for `python`: numpy 2.5.5, pandas 3.1.2, matplotlib 3.11.2, openpyxl 3.1.5, python-docx 1.2.0, python-pptx 1.0.2, pypdf 7.3.0, requests 2.34.2, playwright 1.65.3
+Python libraries for `python`: numpy 2.5.5, pandas 3.1.2, matplotlib 3.11.2, openpyxl 3.1.5, python-docx 1.2.0, python-pptx 1.0.2, pypdf 7.4.0, requests 2.34.2, playwright 1.66.0
 
 ## Database clients
 
@@ -18,7 +18,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 
 | Client | Version | For |
 | --- | --- | --- |
-| `psql` | 16.15 | PostgreSQL (`pg_dump`, `pg_restore` too) |
+| `psql` | 16.16 | PostgreSQL (`pg_dump`, `pg_restore` too) |
 | `redis-cli` | 7.0.15 | Redis |
 | `sqlite3` | 3.45.1 | SQLite, a file |
 
@@ -31,7 +31,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 | `wget` | 1.21.4 | HTTP |
 | `ssh` | 9.6 | SSH client |
 | `jq` | 1.7 | JSON |
-| `yq` | 4.54.3 | YAML |
+| `yq` | 4.55.1 | YAML |
 | `rg` | 14.1.0 | Search in files (ripgrep) |
 | `fd` | 9.0.0 | Find files |
 | `tmux` | 3.4 | Terminal multiplexer |
@@ -50,12 +50,12 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 
 ## Browser
 
-Playwright 1.65.2 for Node.js (`playwright`, global) and Python (`python -m playwright`), with Chromium at `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH` is set). Firefox and WebKit are not installed.
+Playwright 1.66.0 for Node.js (`playwright`, global) and Python (`python -m playwright`), with Chromium at `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH` is set). Firefox and WebKit are not installed.
 
 ## Desktop
 
-A screen of 1280x800 (Xvfb 21.1.12), Openbox 3.6.1, and Chromium on it as the `desktop` user, its profile on the volume. The view: x11vnc 0.9.16 and noVNC 1.7.0, on `$PORT`. For agents: Playwright MCP 0.0.86 on that Chromium, and the desktop's MCP server (screenshot, zoom, click, type, key, scroll, drag) on port 8931, both behind `DESKTOP_TOKEN`. Input through xdotool 3.20160805.1.
+A screen of 1280x800 (Xvfb 21.1.12), Openbox 3.6.1, and Chromium on it as the `desktop` user, its profile on the volume. The view: x11vnc 0.9.16 and noVNC 1.7.0, on `$PORT`. For agents: Playwright MCP 0.0.87 on that Chromium, and the desktop's MCP server (screenshot, zoom, click, type, key, scroll, drag) on port 8931, both behind `DESKTOP_TOKEN`. Input through xdotool 3.20160805.1.
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:desktop-2026-12-07`, 1331 MB compressed. The Dockerfile: [Dockerfile.desktop](Dockerfile.desktop).
+`ghcr.io/briq-cloud/sandbox:desktop-2026-12-14`, 1345 MB compressed. The Dockerfile: [Dockerfile.desktop](Dockerfile.desktop).

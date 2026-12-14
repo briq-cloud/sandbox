@@ -1,13 +1,13 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-07. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-14. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
 | Language | Version | Package managers |
 | --- | --- | --- |
-| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3, uv 0.13.13, poetry 2.5.2 |
-| Node.js | 24.23.0 | npm 11.21.3, pnpm 12.26.0, yarn 1.22.22, bun 1.4.5 |
+| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3.1, uv 0.13.15, poetry 2.5.3 |
+| Node.js | 24.24.0 | npm 11.21.3, pnpm 12.29.0, yarn 1.22.22, bun 1.4.5 |
 | C/C++ | gcc 13.3.0 | make 4.3, cmake 3.28.3, ninja 1.11.1, pkg-config 1.8.1 |
 
 ## Database clients
@@ -16,7 +16,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 
 | Client | Version | For |
 | --- | --- | --- |
-| `psql` | 16.15 | PostgreSQL (`pg_dump`, `pg_restore` too) |
+| `psql` | 16.16 | PostgreSQL (`pg_dump`, `pg_restore` too) |
 | `redis-cli` | 7.0.15 | Redis |
 | `sqlite3` | 3.45.1 | SQLite, a file |
 
@@ -29,7 +29,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 | `wget` | 1.21.4 | HTTP |
 | `ssh` | 9.6 | SSH client |
 | `jq` | 1.7 | JSON |
-| `yq` | 4.54.3 | YAML |
+| `yq` | 4.55.1 | YAML |
 | `rg` | 14.1.0 | Search in files (ripgrep) |
 | `fd` | 9.0.0 | Find files |
 | `tmux` | 3.4 | Terminal multiplexer |
@@ -50,8 +50,8 @@ CPU-only headless tools. Examples: `/opt/3d/examples`. Run FreeCAD scripts with 
 | `openscad` | 2021.01 | Scripted solid models |
 | FreeCAD | 1.1.3 | Native CAD and STEP |
 
-Python libraries for `cad-python` (isolated Python 3.12): cadquery 2.8.0, trimesh 5.2.2, ezdxf 1.4.5, Pillow 13.0.0, numpy 2.5.5
+Python libraries for `cad-python` (isolated Python 3.12): cadquery 2.8.0, trimesh 5.2.5, ezdxf 1.4.5, Pillow 13.0.0, numpy 2.5.5
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:3d-2026-12-07`, 2580 MB compressed. The Dockerfile: [Dockerfile.3d](Dockerfile.3d).
+`ghcr.io/briq-cloud/sandbox:3d-2026-12-14`, 2581 MB compressed. The Dockerfile: [Dockerfile.3d](Dockerfile.3d).
