@@ -1,13 +1,13 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-14. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-21. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
 | Language | Version | Package managers |
 | --- | --- | --- |
-| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3.1, uv 0.13.15, poetry 2.5.3 |
-| Node.js | 24.24.0 | npm 11.21.3, pnpm 12.29.0, yarn 1.22.22, bun 1.4.5 |
+| Python | 3.13.18 (`python`, `python3`), 3.12.16 (`python3.12`) | pip 26.3.1, uv 0.14.0, poetry 2.5.3 |
+| Node.js | 24.24.0 | npm 11.21.3, pnpm 12.30.1, yarn 1.22.22, bun 1.5.0 |
 | C/C++ | gcc 13.3.0 | make 4.3, cmake 3.28.3, ninja 1.11.1, pkg-config 1.8.1 |
 
 ## Database clients
@@ -41,4 +41,4 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:2026-12-14`, 493 MB compressed. The Dockerfile: [Dockerfile](Dockerfile).
+`ghcr.io/briq-cloud/sandbox:2026-12-21`, 514 MB compressed. The Dockerfile: [Dockerfile](Dockerfile).
