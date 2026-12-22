@@ -1,0 +1,7 @@
+# The sandbox build of 2026-10-27, which briq pins for its default sandbox and seeds its memory
+# snapshots from, with iptables added and nothing else: the same Node.js, Python and tools. The
+# weekly builds get iptables from the Dockerfile.
+FROM ghcr.io/briq-cloud/sandbox@sha256:b3de0c6a50bdceea0c95d346c6b3cbc996c74741748bd9d28ec5bd13e8eecdd9
+RUN apt-get update \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iptables \
+  && rm -rf /var/lib/apt/lists/*

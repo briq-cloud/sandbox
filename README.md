@@ -8,7 +8,7 @@ ghcr.io/briq-cloud/sandbox:latest
 ```
 
 Ubuntu 24.04. Python 3.13 and 3.12 through uv, with pip and poetry. Node.js 24 with npm, pnpm,
-yarn and bun. A C toolchain. git, curl, jq, yq, ripgrep, tmux, vim. The clients of PostgreSQL,
+yarn and bun. A C toolchain. git, curl, jq, yq, ripgrep, tmux, vim, iptables. The clients of PostgreSQL,
 Redis and SQLite; the servers run as briqs next to the sandbox. Nothing listens: the image runs
 `sleep infinity`, and the agent runs commands in it.
 

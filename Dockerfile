@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential make cmake ninja-build pkg-config \
     libssl-dev libffi-dev zlib1g-dev \
     ripgrep fd-find patch diffutils \
-    procps lsof iproute2 dnsutils netcat-openbsd \
+    procps lsof iproute2 iptables dnsutils netcat-openbsd \
     sqlite3 postgresql-client redis-tools \
   && ln -s /usr/bin/fdfind /usr/local/bin/fd \
   && rm -rf /var/lib/apt/lists/*
