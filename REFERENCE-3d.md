@@ -1,6 +1,6 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-21. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-24. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
@@ -38,6 +38,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 | `tar` | 1.35 | Archives (`zip`, `unzip`, `xz`, `bzip2` too) |
 | `patch` | 2.7.6 | Apply diffs (`diff` too) |
 | `nc` |  | TCP checks (netcat); `dig`, `ss`, `lsof` too |
+| `iptables` | 1.8.10 | Firewall and NAT rules |
 | `ffmpeg` | 6.1.1 | Audio and video |
 
 ## 3D
@@ -50,8 +51,8 @@ CPU-only headless tools. Examples: `/opt/3d/examples`. Run FreeCAD scripts with 
 | `openscad` | 2021.01 | Scripted solid models |
 | FreeCAD | 1.1.3 | Native CAD and STEP |
 
-Python libraries for `cad-python` (isolated Python 3.12): cadquery 2.8.0, trimesh 5.2.5, ezdxf 1.4.5, Pillow 13.0.0, numpy 2.5.5
+Python libraries for `cad-python` (isolated Python 3.12): cadquery 2.8.0, trimesh 5.2.6, ezdxf 1.4.5, Pillow 13.0.0, numpy 2.5.5
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:3d-2026-12-21`, 2602 MB compressed. The Dockerfile: [Dockerfile.3d](Dockerfile.3d).
+`ghcr.io/briq-cloud/sandbox:3d-2026-12-24`, 2609 MB compressed. The Dockerfile: [Dockerfile.3d](Dockerfile.3d).

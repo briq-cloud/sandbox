@@ -1,6 +1,6 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-21. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-24. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
@@ -40,6 +40,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 | `tar` | 1.35 | Archives (`zip`, `unzip`, `xz`, `bzip2` too) |
 | `patch` | 2.7.6 | Apply diffs (`diff` too) |
 | `nc` |  | TCP checks (netcat); `dig`, `ss`, `lsof` too |
+| `iptables` | 1.8.10 | Firewall and NAT rules |
 | `pandoc` | 3.1.3 | Document conversion |
 | `pdftotext` | 24.02.0 | PDF text and pages (poppler) |
 | `qpdf` | 11.9.0 | PDF structure |
@@ -54,4 +55,4 @@ Playwright 1.66.1 for Node.js (`playwright`, global) and Python (`python -m play
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:full-2026-12-21`, 1226 MB compressed. The Dockerfile: [Dockerfile.full](Dockerfile.full).
+`ghcr.io/briq-cloud/sandbox:full-2026-12-24`, 1233 MB compressed. The Dockerfile: [Dockerfile.full](Dockerfile.full).

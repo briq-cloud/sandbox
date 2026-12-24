@@ -1,6 +1,6 @@
 # What is in the sandbox
 
-`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-21. Printed by `sandbox-versions` inside the image.
+`x86_64`, Ubuntu 24.04.5 LTS, built 2026-12-24. Printed by `sandbox-versions` inside the image.
 
 ## Languages
 
@@ -40,6 +40,7 @@ The servers run as briqs next to the sandbox (the `postgres` and `redis` recipes
 | `tar` | 1.35 | Archives (`zip`, `unzip`, `xz`, `bzip2` too) |
 | `patch` | 2.7.6 | Apply diffs (`diff` too) |
 | `nc` |  | TCP checks (netcat); `dig`, `ss`, `lsof` too |
+| `iptables` | 1.8.10 | Firewall and NAT rules |
 | `pandoc` | 3.1.3 | Document conversion |
 | `pdftotext` | 24.02.0 | PDF text and pages (poppler) |
 | `qpdf` | 11.9.0 | PDF structure |
@@ -58,4 +59,4 @@ A screen of 1280x800 (Xvfb 21.1.12), Openbox 3.6.1, and Chromium on it as the `d
 
 ## Image
 
-`ghcr.io/briq-cloud/sandbox:desktop-2026-12-21`, 1368 MB compressed. The Dockerfile: [Dockerfile.desktop](Dockerfile.desktop).
+`ghcr.io/briq-cloud/sandbox:desktop-2026-12-24`, 1375 MB compressed. The Dockerfile: [Dockerfile.desktop](Dockerfile.desktop).
