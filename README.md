@@ -25,11 +25,13 @@ a sandbox, `sandbox-versions` prints the same.
 | `3d`, `3d-<date>` | The default plus Blender (CPU Cycles), CadQuery, FreeCAD, OpenSCAD, trimesh, ezdxf, Pillow, NumPy and ffmpeg. Headless CAD and rendering ([Dockerfile.3d](Dockerfile.3d)) | a few gigabytes |
 | `kvm`, `kvm-<date>` | Ubuntu 26.04 for code that runs virtual machines: a C toolchain, Python 3, Rust with the musl target, Firecracker and its jailer, ZFS tools, nftables, conntrack, udev, and `kvm-ready`, which prepares them at boot ([Dockerfile.kvm](Dockerfile.kvm), [REFERENCE-kvm.md](REFERENCE-kvm.md)). What the [kvm-sandbox](https://briq.cloud/cookbook/kvm-sandbox) recipe runs, on a briq with `/dev/kvm` | about a gigabyte |
 | `android`, `android-<date>` | `kvm` plus the Android SDK in `/opt/android-sdk`: `adb`, the emulator, `sdkmanager`, `avdmanager` and the Android 14 x86_64 `google_apis` system image. Google's SDK licence is accepted at build time ([Dockerfile.android](Dockerfile.android), [REFERENCE-android.md](REFERENCE-android.md)). What the android-emulator recipe runs, on a briq with `/dev/kvm` | about 8 gigabytes on disk |
+| `2026-10-27-iptables` | The 2026-10-27 build with iptables added and nothing else. Published once, never moves ([Dockerfile.iptables](Dockerfile.iptables)) | under a gigabyte |
 
 The images are built every Monday and on every change here, for `linux/amd64`. A build takes the
 latest patch of each line (Ubuntu 24.04, 26.04 for `kvm`; Python 3.13, Node 24). `latest` and `full` follow the
-newest build; a date tag (`2026-10-19`, `full-2026-10-19`) never moves. On briq, the recipe runs
-`latest`; pass `image` for another tag:
+newest build; a date tag (`2026-10-19`, `full-2026-10-19`) names that day's build and does not move
+after that day (a second build the same day can replace it; `2026-10-27-iptables` never moves). On
+briq, the recipe runs the build briq pins for it; pass `image` for another tag:
 
 ```text
 briq_run({ recipe: "sandbox", image: "ghcr.io/briq-cloud/sandbox:full" })
