@@ -29,9 +29,9 @@ a sandbox, `sandbox-versions` prints the same.
 
 The images are built every Monday and on every change here, for `linux/amd64`. A build takes the
 latest patch of each line (Ubuntu 24.04, 26.04 for `kvm`; Python 3.13, Node 24). `latest` and `full` follow the
-newest build; a date tag (`2026-10-19`, `full-2026-10-19`) names that day's build and does not move
-after that day (a second build the same day can replace it; `2026-10-27-iptables` never moves). On
-briq, the recipe runs the build briq pins for it; pass `image` for another tag:
+newest build; a date tag (`2026-10-19`, `full-2026-10-19`) names the build of that UTC day, and a later
+build with the same UTC date can replace it (`3d-<date>` keeps the first one; `2026-10-27-iptables`
+never moves). On briq, the recipe runs the build briq pins for it; pass `image` for another tag:
 
 ```text
 briq_run({ recipe: "sandbox", image: "ghcr.io/briq-cloud/sandbox:full" })
