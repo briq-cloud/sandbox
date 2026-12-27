@@ -317,8 +317,13 @@ def reopen_chrome() -> None:
     profile = f"{HOME}/.config/google-chrome"
     try:
         with open(f"{profile}/Default/Preferences") as f:
-            if json.load(f)["profile"]["exit_type"] == "Normal":
-                return
+            preferences = json.load(f)
+        if preferences["profile"]["exit_type"] == "Normal":
+            return
+        # Else Chrome asks "Restore pages?" and opens an empty tab.
+        preferences["profile"]["exit_type"] = "Normal"
+        with open(f"{profile}/Default/Preferences", "w") as f:
+            json.dump(preferences, f)
     except (OSError, ValueError, KeyError):
         return
     for lock in glob.glob(f"{profile}/Singleton*"):

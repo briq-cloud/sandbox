@@ -94,13 +94,38 @@ grep -q "control 8080 .*'x:333', 'y:222'" /tmp/$name.input || fail "take over do
 grep -q "view-only 8081 .*'x:10', 'y:10'" /tmp/$name.input || fail "the view-only link reaches the screen"
 echo "ok: take over moves the pointer, view only does not"
 
-# A cold start: everything comes back by itself, with the same passwords and pairing store.
+# The main screen has a browser open too.
+docker exec -d -u agent -e HOME=/home/agent -e DISPLAY=:99 "$name" google-chrome --password-store=basic \
+  --no-first-run --no-default-browser-check 'data:text/html,<title>main</title>'
+main_browser() {
+  for _ in $(seq 30); do
+    docker exec -u agent -e DISPLAY=:99 "$name" xdotool search --onlyvisible --name "main - Google Chrome" >/dev/null 2>&1 && return
+    sleep 1
+  done
+  fail "$1"
+}
+main_browser "no browser on the main screen"
+sleep 30 # Chrome notes its tabs on disk
+
+# A cold start of a briq: the processes die where they are and /tmp comes back empty. Everything
+# comes back by itself, with the same passwords and pairing store.
 before=$(docker exec "$name" sha256sum /home/agent/.config/t3os/vncpasswd)
-docker restart -t 20 "$name" >/dev/null
+docker exec "$name" rm -rf /tmp/t3os-spaces
+docker kill "$name" >/dev/null
+docker start "$name" >/dev/null
 ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$name\").IPAddress}}" "$name")
 base=http://$ip:8080
 wait_ready
 [[ $before == "$(docker exec "$name" sha256sum /home/agent/.config/t3os/vncpasswd)" ]] || fail "screen passwords changed over a restart"
 paired || fail "the browser has to pair again after a restart"
 docker exec "$name" bash -c 'docker image inspect hello-world >/dev/null' || fail "Docker images after a restart"
-echo "ok: back after a restart"
+main_browser "the main screen's browser did not come back"
+docker exec "$name" rm -f /tmp/one.out
+docker exec -d -u agent -e HOME=/home/agent "$name" bash -c "python3 /tmp/agent.py session-one '' >/tmp/one.out 2>&1"
+for _ in $(seq 60); do
+  docker exec "$name" grep -q "windows ->" /tmp/one.out 2>/dev/null && break
+  sleep 2
+done
+docker exec "$name" grep -q "windows ->.* one - Google Chrome" /tmp/one.out ||
+  { docker exec "$name" tail -n 20 /tmp/one.out >&2; fail "the session's browser did not come back"; }
+echo "ok: back after a cold start, with the browsers"
