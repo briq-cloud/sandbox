@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-mode="{{mode}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Screens · t3os on briq</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/_t3os/web/style.css">
+</head>
+<body>
+  <header>
+    <h1>t3os</h1>
+    <span class="note">on briq · unofficial</span>
+    <span class="mode" hidden>view only</span>
+    <form class="t3" method="post" action="/_t3os/t3" target="_blank">
+      <button type="submit" disabled>Open T3 Code</button>
+    </form>
+  </header>
+  <ul class="setup" aria-live="polite" hidden></ul>
+  <main></main>
+  <p class="waiting">An agent's screen appears here when it first uses one.</p>
+  <template>
+    <section class="screen">
+      <div class="bar">
+        <span class="dot"></span>
+        <h2></h2>
+        <button type="button" class="take">Take over</button>
+      </div>
+      <div class="view"></div>
+    </section>
+  </template>
+  <script type="module" src="/_t3os/web/app.js"></script>
+</body>
+</html>

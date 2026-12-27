@@ -1,0 +1,77 @@
+@font-face {
+  font-family: 'Plex Condensed';
+  src: url('/_t3os/fonts/IBMPlexSansCondensed-Medium.ttf');
+  font-weight: 400 600;
+}
+@font-face {
+  font-family: 'Special Gothic';
+  src: url('/_t3os/fonts/SpecialGothicExpandedOne-Regular.ttf');
+}
+:root {
+  --ground: #100f12;
+  --panel: #1b1a1f;
+  --line: #35323b;
+  --text: #f4f2f7;
+  --quiet: #a9a5b0;
+  --accent: #e07a9f;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 15px/1.4 'Plex Condensed', system-ui, sans-serif;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0; font: 20px 'Special Gothic', system-ui, sans-serif; }
+.note, .mode, .waiting { color: var(--quiet); }
+.mode { border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; }
+.t3 { margin-left: auto; align-self: center; }
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { color: var(--quiet); cursor: default; }
+.t3 button:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--ground); }
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  list-style: none;
+  margin: 0;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+}
+.setup .failed { color: var(--accent); }
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+.screen { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; }
+.bar h2 { margin: 0 auto 0 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.live .dot { background: #7fd08a; }
+.view { aspect-ratio: 16 / 10; background: #000; }
+.screen.held { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; border: 0; border-radius: 0; }
+.screen.held .bar { border-bottom: 2px solid var(--accent); }
+.screen.held .view { flex: 1; min-height: 0; aspect-ratio: auto; }
+.waiting { padding: 0 20px 20px; margin: 0; }
