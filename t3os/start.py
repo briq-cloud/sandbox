@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -155,6 +156,7 @@ class Service:
         self.process: subprocess.Popen | None = None
         self.started = 0.0
         self.failures = 0
+        self.retry_at = 0.0
         self.start()
         if ready:
             for _ in range(600):
@@ -163,15 +165,16 @@ class Service:
                 time.sleep(0.05)
 
     def start(self) -> None:
+        self.started = time.monotonic()
         log = os.open(f"{LOGS}/{self.name}.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         user = {} if self.root else {"user": USER, "group": account.pw_gid,
                                      "extra_groups": os.getgrouplist(USER, account.pw_gid)}
         env = {**os.environ, **self.env} if self.root else agent_env(**self.env)
-        self.process = subprocess.Popen(self.argv, env=env, cwd="/" if self.root else f"{HOME}/code",
+        cwd = f"{HOME}/code" if not self.root and os.path.isdir(f"{HOME}/code") else "/"
+        self.process = subprocess.Popen(self.argv, env=env, cwd=cwd,
                                         stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                         start_new_session=True, **user)
         os.close(log)
-        self.started = time.monotonic()
         if self.cgroup:
             with open(f"{self.cgroup}/cgroup.procs", "w") as f:
                 f.write(str(self.process.pid))
@@ -179,12 +182,17 @@ class Service:
     def check(self) -> None:
         if self.process.poll() is None:
             return
-        ran = time.monotonic() - self.started
-        self.failures = 0 if ran > 60 else self.failures + 1
-        if ran < min(2 ** self.failures, 30):
+        if not self.retry_at:  # once for each stop: wait longer after each quick one
+            self.failures = 0 if time.monotonic() - self.started > 60 else self.failures + 1
+            self.retry_at = self.started + min(2 ** self.failures, 30)
+        if time.monotonic() < self.retry_at:
             return
+        self.retry_at = 0.0
         say(f"{self.name} stopped ({self.process.returncode}), starting it again")
-        self.start()
+        try:
+            self.start()
+        except OSError as e:
+            say(f"{self.name} did not start: {e}")
 
 
 def x_up() -> bool:
@@ -232,7 +240,9 @@ def download(url: str, path: str, sha256: str | None = None) -> None:
 def install_chrome() -> None:
     if os.path.exists("/opt/google/chrome/chrome"):
         return
-    deb = "/tmp/google-chrome.deb"
+    folder = tempfile.mkdtemp()
+    os.chmod(folder, 0o755)  # apt reads the file as its own user
+    deb = f"{folder}/google-chrome.deb"
     download("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb", deb)
     apt = ["apt-get", "install", "-y", "--reinstall", "--no-install-recommends", "-o", "DPkg::Lock::Timeout=300", deb]
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
@@ -241,7 +251,7 @@ def install_chrome() -> None:
         if subprocess.run(apt, env=env, stdout=log, stderr=log).returncode:
             subprocess.run(["apt-get", "update"], env=env, stdout=log, stderr=log, check=True)
             subprocess.run(apt, env=env, stdout=log, stderr=log, check=True)
-    os.remove(deb)
+    shutil.rmtree(folder)
     if not os.path.exists("/opt/google/chrome/chrome"):
         raise RuntimeError("Google Chrome is not there after its install")
 
