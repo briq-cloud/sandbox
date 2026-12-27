@@ -1,5 +1,5 @@
 """Plays one agent session against the desktop MCP server, as Claude Code does: opens a page on
-its own screen, saves a screenshot, and holds the session until /tmp/agents.stop exists."""
+its own screen (or none, to see what is already there), saves a screenshot, and holds the session until /tmp/agents.stop exists."""
 import base64, json, os, subprocess, sys, time
 name, url = sys.argv[1], sys.argv[2]
 p = subprocess.Popen(["/usr/bin/python3", "/usr/local/lib/t3os/desktop_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -17,7 +17,8 @@ def tool(tname, **args):
         else: open(f"/tmp/{name}.png", "wb").write(base64.b64decode(c["data"]))
 call("initialize", {})
 tool("screen_info")
-tool("open_url", url=url)
+if url:  # empty: only what the screen already shows
+    tool("open_url", url=url)
 tool("wait", seconds=6)
 tool("screenshot")
 tool("windows")
