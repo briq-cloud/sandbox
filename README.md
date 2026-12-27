@@ -25,6 +25,7 @@ a sandbox, `sandbox-versions` prints the same.
 | `3d`, `3d-<date>` | The default plus Blender (CPU Cycles), CadQuery, FreeCAD, OpenSCAD, trimesh, ezdxf, Pillow, NumPy and ffmpeg. Headless CAD and rendering ([Dockerfile.3d](Dockerfile.3d)) | a few gigabytes |
 | `kvm`, `kvm-<date>` | Ubuntu 26.04 for code that runs virtual machines: a C toolchain, Python 3, Rust with the musl target, Firecracker and its jailer, ZFS tools, nftables, conntrack, udev, and `kvm-ready`, which prepares them at boot ([Dockerfile.kvm](Dockerfile.kvm), [REFERENCE-kvm.md](REFERENCE-kvm.md)). What the [kvm-sandbox](https://briq.cloud/cookbook/kvm-sandbox) recipe runs, on a briq with `/dev/kvm` | about a gigabyte |
 | `android`, `android-<date>` | `kvm` plus the Android SDK in `/opt/android-sdk`: `adb`, the emulator, `sdkmanager`, `avdmanager` and the Android 14 x86_64 `google_apis` system image. Google's SDK licence is accepted at build time ([Dockerfile.android](Dockerfile.android), [REFERENCE-android.md](REFERENCE-android.md)). What the android-emulator recipe runs, on a briq with `/dev/kvm` | about 8 gigabytes on disk |
+| `t3os`, `t3os-<date>-<commit>` | The parts of [t3os](https://github.com/pingdotgg/t3os) that work in a virtual machine: a screen, Chrome and desktop tools for each agent session, one web page for all screens, T3 Code, Claude Code, Codex and Docker ([Dockerfile.t3os](Dockerfile.t3os)). Chrome and Claude Code are downloaded at the first boot. Unofficial: not made or supported by the t3os authors. Built when its files change | about 1 GB compressed |
 | `2026-10-27-iptables` | The 2026-10-27 build with iptables added and nothing else. Published once, never moves ([Dockerfile.iptables](Dockerfile.iptables)) | under a gigabyte |
 
 The images are built every Monday and on every change here, for `linux/amd64`. A build takes the
@@ -54,6 +55,8 @@ docker run --rm sandbox:3d /opt/3d/smoke.sh
 docker build -t sandbox:kvm -f Dockerfile.kvm .
 docker build -t sandbox:android --build-arg BASE=sandbox:kvm -f Dockerfile.android .
 docker run --rm sandbox:android /opt/android-smoke.sh
+docker build -t sandbox:t3os -f Dockerfile.t3os .
+bash tests/t3os-smoke.sh sandbox:t3os   # starts a privileged container
 docker run --rm sandbox sandbox-versions
 ```
 
