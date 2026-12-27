@@ -16,6 +16,7 @@ import os
 import socket
 import struct
 import urllib.parse
+import urllib.request
 from importlib.machinery import SourceFileLoader
 
 import aiohttp
@@ -60,6 +61,11 @@ def password(view: bool) -> bytes:
     return space.des(bytes([23, 82, 107, 6, 35, 78, 88, 7]), part, encrypt=False)
 
 
+def not_forwarded(headers) -> set[str]:
+    """The headers of one hop: the known ones, and those the Connection header names."""
+    return HOP | {name.strip().lower() for value in headers.getall("Connection", []) for name in value.split(",")}
+
+
 def public_host(request: web.Request) -> str:
     return request.headers.get("X-Forwarded-Host") or request.host
 
@@ -92,10 +98,13 @@ def steps() -> dict:
         return {}
 
 
-def listens(port: int) -> bool:
-    with socket.socket() as s:
-        s.settimeout(1)
-        return s.connect_ex(("127.0.0.1", port)) == 0
+def t3_serves() -> bool:
+    """T3 Code listens a few seconds before it can answer (503 until then)."""
+    try:
+        with urllib.request.urlopen(f"http://{T3}/api/auth/session", timeout=2) as r:
+            return r.status == 200
+    except OSError:
+        return False
 
 
 def docker_up() -> bool:
@@ -106,7 +115,7 @@ def docker_up() -> bool:
 
 def state() -> dict:
     now = steps()
-    if "T3 Code" in now and listens(3773):
+    if "T3 Code" in now and t3_serves():
         now["T3 Code"] = "ready"
     names = ("Screens", "Google Chrome", "Claude Code", "Desktop tools", "T3 Code")
     ready = all(now.get(n) == "ready" for n in names) and docker_up()
@@ -220,8 +229,8 @@ async def proxy(request: web.Request) -> web.StreamResponse:
     changes = request.method not in ("GET", "HEAD", "OPTIONS")
     if changes and request.headers.get("Origin") and not same_origin(request):
         raise web.HTTPForbidden(text="t3os: not this briq's page\n")
-    named = {h.strip().lower() for h in request.headers.get("Connection", "").split(",")}
-    headers = [(k, v) for k, v in request.headers.items() if k.lower() not in HOP | named]
+    skip = not_forwarded(request.headers)
+    headers = [(k, v) for k, v in request.headers.items() if k.lower() not in skip]
     headers.append(("Host", public_host(request)))
     if request.content_length is not None:
         headers.append(("Content-Length", str(request.content_length)))
@@ -233,8 +242,9 @@ async def proxy(request: web.Request) -> web.StreamResponse:
         async with session.request(request.method, url, headers=headers, allow_redirects=False,
                                    data=request.content if request.body_exists else None) as upstream:
             response = web.StreamResponse(status=upstream.status, reason=upstream.reason)
+            skip = not_forwarded(upstream.headers) - {"content-length"}
             for k, v in upstream.headers.items():
-                if k.lower() not in HOP or k.lower() == "content-length":
+                if k.lower() not in skip:
                     response.headers.add(k, v)
             response.headers.add("X-Frame-Options", "SAMEORIGIN")
             response.headers.add("Content-Security-Policy", "frame-ancestors 'self'")

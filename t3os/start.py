@@ -171,10 +171,12 @@ class Service:
                                      "extra_groups": os.getgrouplist(USER, account.pw_gid)}
         env = {**os.environ, **self.env} if self.root else agent_env(**self.env)
         cwd = f"{HOME}/code" if not self.root and os.path.isdir(f"{HOME}/code") else "/"
-        self.process = subprocess.Popen(self.argv, env=env, cwd=cwd,
-                                        stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                        start_new_session=True, **user)
-        os.close(log)
+        try:
+            self.process = subprocess.Popen(self.argv, env=env, cwd=cwd,
+                                            stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                            start_new_session=True, **user)
+        finally:
+            os.close(log)
         if self.cgroup:
             with open(f"{self.cgroup}/cgroup.procs", "w") as f:
                 f.write(str(self.process.pid))
@@ -240,18 +242,17 @@ def download(url: str, path: str, sha256: str | None = None) -> None:
 def install_chrome() -> None:
     if os.path.exists("/opt/google/chrome/chrome"):
         return
-    folder = tempfile.mkdtemp()
-    os.chmod(folder, 0o755)  # apt reads the file as its own user
-    deb = f"{folder}/google-chrome.deb"
-    download("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb", deb)
-    apt = ["apt-get", "install", "-y", "--reinstall", "--no-install-recommends", "-o", "DPkg::Lock::Timeout=300", deb]
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
-    with open(f"{LOGS}/chrome.log", "ab") as log:
+    with tempfile.TemporaryDirectory() as folder, open(f"{LOGS}/chrome.log", "ab") as log:
+        os.chmod(folder, 0o755)  # apt reads the file as its own user
+        deb = f"{folder}/google-chrome.deb"
+        download("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb", deb)
+        apt = ["apt-get", "install", "-y", "--reinstall", "--no-install-recommends",
+               "-o", "DPkg::Lock::Timeout=300", deb]
         # The image has what Chrome needs today. A newer Chrome can need more.
         if subprocess.run(apt, env=env, stdout=log, stderr=log).returncode:
             subprocess.run(["apt-get", "update"], env=env, stdout=log, stderr=log, check=True)
             subprocess.run(apt, env=env, stdout=log, stderr=log, check=True)
-    shutil.rmtree(folder)
     if not os.path.exists("/opt/google/chrome/chrome"):
         raise RuntimeError("Google Chrome is not there after its install")
 
