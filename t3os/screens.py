@@ -77,7 +77,8 @@ async def gate(request: web.Request, handler):
     if not peer or peer[0] not in ALLOWED:
         raise web.HTTPForbidden(text="t3os: open this through the URL of the briq\n")
     forwarded = request.headers.get("X-Forwarded-Host")
-    if forwarded:
+    # The address of the briq's own URL, for `t3os-briq pair`: not the watch-only one.
+    if forwarded and not request.app["view"]:
         with open(f"{RUN}/origin", "w") as f:
             f.write(f"https://{forwarded}\n")
     return await handler(request)
@@ -108,7 +109,7 @@ def state() -> dict:
     if "T3 Code" in now and listens(3773):
         now["T3 Code"] = "ready"
     names = ("Screens", "Google Chrome", "Claude Code", "Desktop tools", "T3 Code")
-    ready = all(now.get(n) in ("ready", "failed") for n in names) and now.get("T3 Code") == "ready" and docker_up()
+    ready = all(now.get(n) == "ready" for n in names) and docker_up()
     screens = [{"id": "main", "label": "Main screen"}]
     try:
         live = space.live()
@@ -215,7 +216,12 @@ async def open_t3(request: web.Request) -> web.Response:
 
 async def proxy(request: web.Request) -> web.StreamResponse:
     """Everything else is T3 Code, which has its own pairing and sessions."""
-    headers = [(k, v) for k, v in request.headers.items() if k.lower() not in HOP]
+    # Another briq's page is the same site to a browser: it may read nothing here, and change nothing.
+    changes = request.method not in ("GET", "HEAD", "OPTIONS")
+    if changes and request.headers.get("Origin") and not same_origin(request):
+        raise web.HTTPForbidden(text="t3os: not this briq's page\n")
+    named = {h.strip().lower() for h in request.headers.get("Connection", "").split(",")}
+    headers = [(k, v) for k, v in request.headers.items() if k.lower() not in HOP | named]
     headers.append(("Host", public_host(request)))
     if request.content_length is not None:
         headers.append(("Content-Length", str(request.content_length)))
@@ -230,6 +236,8 @@ async def proxy(request: web.Request) -> web.StreamResponse:
             for k, v in upstream.headers.items():
                 if k.lower() not in HOP or k.lower() == "content-length":
                     response.headers.add(k, v)
+            response.headers.add("X-Frame-Options", "SAMEORIGIN")
+            response.headers.add("Content-Security-Policy", "frame-ancestors 'self'")
             await response.prepare(request)
             async for chunk in upstream.content.iter_any():
                 await response.write(chunk)

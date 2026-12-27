@@ -57,6 +57,14 @@ expect "root opens the screens" 302 "$base/"
 expect "view page" 200 "http://$ip:8081/"
 expect "no T3 Code on the view port" 404 -X POST "http://$ip:8081/_t3os/t3"
 expect "no pairing for another origin" 403 -X POST -H "Origin: https://other.example" "$base/_t3os/t3"
+expect "no screen for another origin" 403 -H "Origin: https://other.example" "$base/_t3os/vnc/main"
+expect "no change to T3 Code from another origin" 403 -X POST -H "Origin: https://other.example" "$base/api/auth/pairing-token"
+status -H "X-Forwarded-Host: watch.example" "http://$ip:8081/" >/dev/null
+! docker exec "$name" grep -q watch.example /run/t3os-briq/origin || fail "the watch-only address is used for pairing"
+docker exec "$name" pkill -x openbox
+for _ in $(seq 20); do docker exec "$name" pgrep -x openbox >/dev/null && break; sleep 1; done
+docker exec "$name" pgrep -x openbox >/dev/null || fail "a stopped service did not start again"
+echo "ok: a stopped service starts again"
 got=$(docker run --rm --network "$name" curlimages/curl:8.17.0 -s -o /dev/null -w '%{http_code}' "$base/screens")
 [[ $got == 403 ]] || fail "another container got $got"
 echo "ok: another container is refused ($got)"

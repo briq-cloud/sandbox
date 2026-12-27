@@ -67,9 +67,9 @@ patch(SPACE, '''    shutil.rmtree(f"{HOME}/.cache/t3os/spaces", ignore_errors=Tr
     shutil.rmtree(f"{HOME}/.cache/t3os/spaces", ignore_errors=True)  # their Chrome profiles''')
 patch(SPACE, '''        gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
 ''', '''        gpu = sorted(glob.glob("/dev/dri/renderD*"))[:1]
-        reopen = restore(n, key)
         with open(f"{HOME}/.cache/t3os/spaces/{n}/session", "w") as f:
-            f.write(key)
+            f.write(key)  # before the profile moves here, so that a cold boot always finds it again
+        reopen = restore(n, key)
 ''')
 patch(SPACE, '''        in_space(n, "/usr/local/lib/t3os/panel", "agent")
 ''', '''        in_space(n, "/usr/local/lib/t3os/panel", "agent")

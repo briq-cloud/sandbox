@@ -1,6 +1,7 @@
-# The `t3os` image (Dockerfile.t3os). A pull request builds and checks it. A push to main or to a
-# `publish/**` branch builds it, checks it, and publishes it as `t3os` and `t3os-<date>-<commit>`.
-# The briq t3os recipe pins a digest, so a new tag changes nothing until the recipe does.
+# The `t3os` image (Dockerfile.t3os). A pull request builds and checks it, with no right to write. A
+# push to main or to a `publish/**` branch builds it, checks it, and publishes it as `t3os` and
+# `t3os-<date>-<commit>`. The briq t3os recipe pins a digest, so a new tag changes nothing until the
+# recipe does.
 name: t3os
 
 on:
@@ -9,7 +10,6 @@ on:
     paths: [Dockerfile.t3os, 't3os/**', tests/t3os-smoke.sh, 'tests/t3os/**', .github/workflows/t3os.yml]
   pull_request:
     paths: [Dockerfile.t3os, 't3os/**', tests/t3os-smoke.sh, 'tests/t3os/**', .github/workflows/t3os.yml]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,7 +22,26 @@ env:
   IMAGE: ghcr.io/briq-cloud/sandbox
 
 jobs:
-  build:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.t3os
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          tags: sandbox:t3os-candidate
+          cache-from: type=gha,scope=t3os
+          cache-to: type=gha,scope=t3os,mode=max
+      - run: bash tests/t3os-smoke.sh sandbox:t3os-candidate
+
+  publish:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -39,17 +58,14 @@ jobs:
           provenance: false
           tags: sandbox:t3os-candidate
           cache-from: type=gha,scope=t3os
-          cache-to: type=gha,scope=t3os,mode=max
       - name: Smoke
         run: bash tests/t3os-smoke.sh sandbox:t3os-candidate
       - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish what was checked
-        if: github.event_name != 'pull_request'
         run: |
           set -eu
           tag="t3os-$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}"
