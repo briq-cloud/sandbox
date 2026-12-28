@@ -310,12 +310,13 @@ def install_chrome() -> None:
     """Unpacks Chrome, which is enough to run it and much faster than apt. `register_chrome` does
     the rest once the briq is ready."""
     # A .part file is a download or an unpacking that a restart of the briq cut short.
-    if os.path.exists(CHROME_DEB) or (os.path.exists(CHROME) and not os.path.exists(f"{CHROME_DEB}.part")):
-        return
-    os.makedirs(os.path.dirname(CHROME_DEB), exist_ok=True)
-    unpack(CHROME_URL, CHROME_DEB)
-    if as_agent([CHROME, "--version"], capture_output=True).returncode:
+    if not os.path.exists(CHROME_DEB):
+        if not os.path.exists(CHROME) or os.path.exists(f"{CHROME_DEB}.part"):
+            os.makedirs(os.path.dirname(CHROME_DEB), exist_ok=True)
+            unpack(CHROME_URL, CHROME_DEB)
+    if not os.path.exists(CHROME) or as_agent([CHROME, "--version"], capture_output=True).returncode:
         register_chrome()  # a library is missing: apt brings it
+        as_agent([CHROME, "--version"], capture_output=True, check=True)
 
 
 def install_claude() -> None:
