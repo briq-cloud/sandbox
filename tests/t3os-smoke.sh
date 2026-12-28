@@ -54,6 +54,9 @@ for _ in $(seq 60); do docker exec "$name" test -e /var/cache/t3os-briq/google-c
 docker exec "$name" dpkg -s google-chrome-stable 2>/dev/null | grep -qx 'Status: install ok installed' || fail "apt does not know Chrome"
 [[ $(docker exec "$name" stat -c %a / /etc /opt /usr /usr/bin /usr/share | sort -u) == 755 ]] || fail "unpacking Chrome changed a directory's mode"
 echo "ok: apt knows Chrome"
+for _ in $(seq 30); do docker exec "$name" test -e /home/agent/.config/t3os/first-project || break; sleep 1; done
+! docker exec "$name" test -e /home/agent/.config/t3os/first-project || fail "T3 Code has no first project"
+echo "ok: T3 Code has its first project"
 docker exec "$name" docker run --rm hello-world >/dev/null || fail "Docker inside"
 echo "ok: Docker runs a container"
 

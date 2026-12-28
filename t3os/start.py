@@ -6,7 +6,6 @@ the first boot, and starts again whatever stops.
 Runs as root. Everything an agent or a person drives runs as `agent`.
 """
 
-import concurrent.futures
 import contextlib
 import glob
 import hashlib
@@ -30,6 +29,8 @@ STATE = f"{RUN}/state.json"
 LOGS = "/var/log/t3os-briq"
 CGROUP = "/sys/fs/cgroup"
 MCP = ["/usr/bin/python3", "/usr/local/lib/t3os/desktop_mcp.py"]
+# There from a new volume until T3 Code has its first project.
+PROJECT_PENDING = f"{HOME}/.config/t3os/first-project"
 CHROME = "/opt/google/chrome/chrome"
 CHROME_URL = "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
 # Google's package, kept from the unpacking of its files until dpkg knows about them.
@@ -336,7 +337,8 @@ def install_claude() -> None:
     os.lchown(link, account.pw_uid, account.pw_gid)
 
 
-def desktop_for_claude() -> None:
+def register_desktop() -> None:
+    """The `desktop` MCP server for both agents, in the person's own config, once."""
     config = f"{HOME}/.claude.json"
     registered = False
     if os.path.exists(config):
@@ -345,9 +347,6 @@ def desktop_for_claude() -> None:
     if not registered and os.path.exists(f"{HOME}/.local/bin/claude"):
         as_agent(["claude", "mcp", "add", "--scope", "user", "desktop", "--", *MCP],
                  capture_output=True, check=True, timeout=120)
-
-
-def desktop_for_codex() -> None:
     codex = f"{HOME}/.codex/config.toml"
     text = ""
     if os.path.exists(codex):
@@ -362,24 +361,32 @@ def desktop_for_codex() -> None:
         os.chown(codex, account.pw_uid, account.pw_gid)
 
 
-def first_t3_project() -> None:
+def set_up_t3() -> None:
+    """T3 Code's settings on a new volume, before it first starts."""
     settings = f"{HOME}/.t3/userdata/settings.json"
-    if not os.path.exists(settings):
-        # The briq decides when it sleeps, not T3 Code.
-        with open(settings, "w") as f:
-            f.write('{"keepAwakeWhileAgentsWork":false}\n')
-        os.chown(settings, account.pw_uid, account.pw_gid)
-        # A first project, so that a thread can start right away. T3 Code is not running yet.
-        as_agent(["t3", "project", "add", f"{HOME}/code", "--base-dir", f"{HOME}/.t3"],
-                 capture_output=True, timeout=60)
+    if os.path.exists(settings):
+        return
+    open(PROJECT_PENDING, "w").close()
+    # The briq decides when it sleeps, not T3 Code.
+    with open(settings, "w") as f:
+        f.write('{"keepAwakeWhileAgentsWork":false}\n')
+    os.chown(settings, account.pw_uid, account.pw_gid)
 
 
-def register_desktop() -> None:
-    """The `desktop` MCP server for both agents, in the person's own config, once, and T3 Code's
-    first project. Side by side: starting the two CLIs is what takes the time."""
-    with concurrent.futures.ThreadPoolExecutor() as pool:
-        for done in [pool.submit(part) for part in (desktop_for_claude, desktop_for_codex, first_t3_project)]:
-            done.result()
+def add_first_project() -> None:
+    """A first project, so that a thread can start right away. Added to the running T3 Code, so
+    that the briq is ready without waiting for it."""
+    if not os.path.exists(PROJECT_PENDING):
+        return
+    for _ in range(600):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:3773/api/auth/session", timeout=2):
+                break
+        except OSError:
+            time.sleep(0.1)
+    if as_agent(["t3", "project", "add", f"{HOME}/code", "--base-dir", f"{HOME}/.t3"],
+                capture_output=True, timeout=60).returncode == 0:
+        os.remove(PROJECT_PENDING)
 
 
 def attempt(name: str, task) -> None:
@@ -457,10 +464,15 @@ def main() -> None:
     def claude() -> None:
         attempt("Claude Code", install_claude)
         attempt("Desktop tools", register_desktop)
+        set_up_t3()
         # After Claude Code, so that T3 Code finds it when it looks.
         services.append(Service("t3", ["t3", "serve", "--host", "127.0.0.1", "--port", "3773",
                                        "--base-dir", f"{HOME}/.t3"]))
         step("T3 Code", "starting")
+        try:
+            add_first_project()
+        except Exception as e:  # the person can add one in T3 Code
+            say(f"T3 Code: no first project: {type(e).__name__}: {e}")
 
     installs = [threading.Thread(target=chrome, daemon=True), threading.Thread(target=claude, daemon=True)]
     for thread in installs:
