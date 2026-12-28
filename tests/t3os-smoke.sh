@@ -49,6 +49,11 @@ echo "ok: ready $(($(date +%s) - start)) s after the start, with Chrome and Clau
 for tool in "google-chrome-stable --version" "claude --version" "codex --version" "t3 --version" "docker version -f {{.Server.Version}}" "gh --version" "node --version"; do
   docker exec -u agent -e HOME=/home/agent "$name" bash -lc "$tool" | sed -n 1p || fail "$tool"
 done
+# Chrome runs from its unpacked files at once; apt learns about it after.
+for _ in $(seq 60); do docker exec "$name" test -e /var/cache/t3os-briq/google-chrome.deb || break; sleep 2; done
+docker exec "$name" dpkg -s google-chrome-stable 2>/dev/null | grep -qx 'Status: install ok installed' || fail "apt does not know Chrome"
+[[ $(docker exec "$name" stat -c %a / /etc /opt /usr /usr/bin /usr/share | sort -u) == 755 ]] || fail "unpacking Chrome changed a directory's mode"
+echo "ok: apt knows Chrome"
 docker exec "$name" docker run --rm hello-world >/dev/null || fail "Docker inside"
 echo "ok: Docker runs a container"
 
