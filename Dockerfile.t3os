@@ -1,0 +1,15 @@
+# The briq sandbox, `t3os`: the parts of t3os (github.com/pingdotgg/t3os, MIT) that work in a virtual
+# machine. Every agent session gets its own screen, mouse, keyboard and Chrome; one web page shows
+# them all; T3 Code, Claude Code and Codex are set up for it. What the briq `t3os` recipe runs.
+# Unofficial: not made or supported by the t3os authors.
+#
+# Google Chrome and Claude Code are not in the image, since neither may be redistributed: the first
+# boot of a briq gets them from Google and Anthropic.
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+
+COPY t3os/ /usr/local/src/t3os/
+RUN bash /usr/local/src/t3os/install.sh
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+EXPOSE 8080 8081
+CMD ["t3os-briq-start"]
