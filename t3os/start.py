@@ -29,6 +29,12 @@ STATE = f"{RUN}/state.json"
 LOGS = "/var/log/t3os-briq"
 CGROUP = "/sys/fs/cgroup"
 MCP = ["/usr/bin/python3", "/usr/local/lib/t3os/desktop_mcp.py"]
+# There from a new volume until T3 Code has its first project.
+PROJECT_PENDING = f"{HOME}/.config/t3os/first-project"
+CHROME = "/opt/google/chrome/chrome"
+CHROME_URL = "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+# Google's package, kept from the unpacking of its files until dpkg knows about them.
+CHROME_DEB = "/var/cache/t3os-briq/google-chrome.deb"
 VERSIONS = dict(
     line.strip().split("=", 1)
     for line in open("/opt/t3os-briq/versions.env")
@@ -239,22 +245,78 @@ def download(url: str, path: str, sha256: str | None = None) -> None:
     os.replace(f"{path}.part", path)
 
 
-def install_chrome() -> None:
-    if os.path.exists("/opt/google/chrome/chrome"):
+def unpack(url: str, deb: str) -> None:
+    """Unpacks the files of a package over / while it downloads, and keeps the package at `deb`."""
+    request = urllib.request.Request(url, headers={"User-Agent": "t3os-briq"})
+    with urllib.request.urlopen(request, timeout=60) as r, open(f"{deb}.part", "wb") as kept, \
+            open(f"{LOGS}/chrome.log", "ab") as log:
+
+        def read(size: int) -> bytes:
+            chunk = r.read(size)
+            if not chunk:
+                raise RuntimeError(f"{url}: the download ended early")
+            kept.write(chunk)
+            return chunk
+
+        def take(size: int) -> bytes:
+            data = b""
+            while len(data) < size:
+                data += read(size - len(data))
+            return data
+
+        if take(8) != b"!<arch>\n":
+            raise RuntimeError(f"{url}: not a package")
+        while True:
+            header = take(60)
+            size = int(header[48:58])
+            if header.startswith(b"data.tar.xz"):
+                break
+            take(size + size % 2)
+        # The package has entries for / and /usr too: their owners and modes must stay.
+        tar = subprocess.Popen(["tar", "-x", "--xz", "--no-overwrite-dir", "--keep-directory-symlink", "-C", "/"],
+                               stdin=subprocess.PIPE, stdout=log, stderr=log)
+        try:
+            while size:
+                chunk = read(min(size, 1 << 20))
+                tar.stdin.write(chunk)
+                size -= len(chunk)
+        finally:
+            tar.stdin.close()
+            tar.wait()
+        if tar.returncode:
+            raise RuntimeError(f"{url}: did not unpack")
+        kept.write(r.read())
+    os.replace(f"{deb}.part", deb)
+
+
+def register_chrome() -> None:
+    """Installs the unpacked package with apt: its menu entries, and the source that updates it."""
+    if not os.path.exists(CHROME_DEB):
         return
     env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
-    with tempfile.TemporaryDirectory() as folder, open(f"{LOGS}/chrome.log", "ab") as log:
-        os.chmod(folder, 0o755)  # apt reads the file as its own user
-        deb = f"{folder}/google-chrome.deb"
-        download("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb", deb)
-        apt = ["apt-get", "install", "-y", "--reinstall", "--no-install-recommends",
-               "-o", "DPkg::Lock::Timeout=300", deb]
+    with open(f"{LOGS}/chrome.log", "ab") as log:
+        # A restart of the briq can cut dpkg short, and it then refuses every install.
+        subprocess.run(["dpkg", "--configure", "-a"], env=env, stdout=log, stderr=log)
+        apt = ["nice", "apt-get", "install", "-y", "--reinstall", "--no-install-recommends",
+               "-o", "DPkg::Lock::Timeout=300", CHROME_DEB]
         # The image has what Chrome needs today. A newer Chrome can need more.
         if subprocess.run(apt, env=env, stdout=log, stderr=log).returncode:
             subprocess.run(["apt-get", "update"], env=env, stdout=log, stderr=log, check=True)
             subprocess.run(apt, env=env, stdout=log, stderr=log, check=True)
-    if not os.path.exists("/opt/google/chrome/chrome"):
-        raise RuntimeError("Google Chrome is not there after its install")
+    os.remove(CHROME_DEB)
+
+
+def install_chrome() -> None:
+    """Unpacks Chrome, which is enough to run it and much faster than apt. `register_chrome` does
+    the rest once the briq is ready."""
+    # A .part file is a download or an unpacking that a restart of the briq cut short.
+    if not os.path.exists(CHROME_DEB):
+        if not os.path.exists(CHROME) or os.path.exists(f"{CHROME_DEB}.part"):
+            os.makedirs(os.path.dirname(CHROME_DEB), exist_ok=True)
+            unpack(CHROME_URL, CHROME_DEB)
+    if not os.path.exists(CHROME) or as_agent([CHROME, "--version"], capture_output=True).returncode:
+        register_chrome()  # a library is missing: apt brings it
+        as_agent([CHROME, "--version"], capture_output=True, check=True)
 
 
 def install_claude() -> None:
@@ -298,15 +360,34 @@ def register_desktop() -> None:
             f.write(f'\n[mcp_servers.desktop]\ncommand = "{MCP[0]}"\nargs = ["{MCP[1]}"]\n'
                     'default_tools_approval_mode = "approve"\n')
         os.chown(codex, account.pw_uid, account.pw_gid)
+
+
+def set_up_t3() -> None:
+    """T3 Code's settings on a new volume, before it first starts."""
     settings = f"{HOME}/.t3/userdata/settings.json"
-    if not os.path.exists(settings):
-        # The briq decides when it sleeps, not T3 Code.
-        with open(settings, "w") as f:
-            f.write('{"keepAwakeWhileAgentsWork":false}\n')
-        os.chown(settings, account.pw_uid, account.pw_gid)
-        # A first project, so that a thread can start right away. T3 Code is not running yet.
-        as_agent(["t3", "project", "add", f"{HOME}/code", "--base-dir", f"{HOME}/.t3"],
-                 capture_output=True, timeout=60)
+    if os.path.exists(settings):
+        return
+    open(PROJECT_PENDING, "w").close()
+    # The briq decides when it sleeps, not T3 Code.
+    with open(settings, "w") as f:
+        f.write('{"keepAwakeWhileAgentsWork":false}\n')
+    os.chown(settings, account.pw_uid, account.pw_gid)
+
+
+def add_first_project() -> None:
+    """A first project, so that a thread can start right away. Added to the running T3 Code, so
+    that the briq is ready without waiting for it."""
+    if not os.path.exists(PROJECT_PENDING):
+        return
+    for _ in range(600):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:3773/api/auth/session", timeout=2):
+                break
+        except OSError:
+            time.sleep(0.1)
+    if as_agent(["t3", "project", "add", f"{HOME}/code", "--base-dir", f"{HOME}/.t3"],
+                capture_output=True, timeout=60).returncode == 0:
+        os.remove(PROJECT_PENDING)
 
 
 def attempt(name: str, task) -> None:
@@ -384,14 +465,29 @@ def main() -> None:
     def claude() -> None:
         attempt("Claude Code", install_claude)
         attempt("Desktop tools", register_desktop)
+        set_up_t3()
         # After Claude Code, so that T3 Code finds it when it looks.
         services.append(Service("t3", ["t3", "serve", "--host", "127.0.0.1", "--port", "3773",
                                        "--base-dir", f"{HOME}/.t3"]))
         step("T3 Code", "starting")
+        try:
+            add_first_project()
+        except Exception as e:  # the person can add one in T3 Code
+            say(f"T3 Code: no first project: {type(e).__name__}: {e}")
 
     installs = [threading.Thread(target=chrome, daemon=True), threading.Thread(target=claude, daemon=True)]
     for thread in installs:
         thread.start()
+
+    def register() -> None:
+        for thread in installs:
+            thread.join()
+        try:
+            register_chrome()
+        except Exception as e:  # Chrome runs from its files; the next boot tries again
+            say(f"Google Chrome: not registered: {type(e).__name__}: {e}")
+
+    threading.Thread(target=register, daemon=True).start()
     while not stopping.wait(0.5):
         for service in list(services):
             service.check()
